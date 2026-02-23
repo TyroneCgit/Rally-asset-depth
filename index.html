@@ -27,7 +27,7 @@
   }
 
   :root {
-    --cycle-interval: 3.5s;
+    --cycle-interval: 4.0s;
     --transition-duration: 1.4s;
     --label-delay: 0.5s;
     --label-fade-in: 0.4s;
@@ -350,8 +350,8 @@
 <div class="sidebar">
   <div class="sidebar-title">Controls</div>
   <div class="slider-group">
-    <label>Cycle Interval <span class="val" id="valCycle">3.5s</span></label>
-    <input type="range" min="1.0" max="8.0" step="0.1" value="3.5" id="sliderCycle">
+    <label>Cycle Interval <span class="val" id="valCycle">4.0s</span></label>
+    <input type="range" min="1.0" max="8.0" step="0.1" value="4.0" id="sliderCycle">
   </div>
   <div class="slider-group">
     <label>Transition Duration <span class="val" id="valTransition">1.4s</span></label>
@@ -407,8 +407,8 @@
     <input type="range" min="0.3" max="2.0" step="0.05" value="1.4" id="sliderScaleLambo">
   </div>
   <div class="slider-group">
-    <label>Gatsby <span class="val" id="valScaleGatsby">0.65</span></label>
-    <input type="range" min="0.3" max="2.0" step="0.05" value="0.65" id="sliderScaleGatsby">
+    <label>Gatsby <span class="val" id="valScaleGatsby">0.80</span></label>
+    <input type="range" min="0.3" max="2.0" step="0.05" value="0.8" id="sliderScaleGatsby">
   </div>
 </div>
 
@@ -455,7 +455,7 @@
 const ASSETS = [
   { file: 'birkin.png', label: 'BIRKIN', scale: 1.15 },
   { file: 'lamborghini.png', label: 'LAMBORGHINI', scale: 1.4 },
-  { file: 'gatsby.png', label: 'GATSBY', scale: 0.65 },
+  { file: 'gatsby.png', label: 'GATSBY', scale: 0.8 },
 ];
 
 // DOM
@@ -470,7 +470,7 @@ let roles = [0, 1, 2];
 let nextAssetIndex = 0;
 
 let params = {
-  cycleInterval: 3.5,
+  cycleInterval: 4.0,
   transitionDuration: 1.4,
   labelDelay: 0.5,
   labelFadeIn: 0.4,
