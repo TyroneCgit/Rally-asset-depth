@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rally – Asset Depth Loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Geist+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  @font-face {
+    font-family: 'PP Neue Montreal';
+    src: local('PP Neue Montreal Bold'), local('PPNeueMontreal-Bold');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'PP Neue Montreal';
+    src: local('PP Neue Montreal Medium'), local('PPNeueMontreal-Medium');
+    font-weight: 500;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Suisse Intl';
+    src: local('Suisse Intl Regular'), local('SuisseIntl-Regular'), local('Suisse Intl');
+    font-weight: 400;
+    font-style: normal;
+  }
+
+  :root {
+    --cycle-interval: 3.5s;
+    --transition-duration: 1.4s;
+    --label-delay: 0.5s;
+    --label-fade-in: 0.4s;
+    --label-fade-out: 0.2s;
+    --bg-scale: 0.65;
+    --fg-scale: 1.0;
+    --exit-scale: 1.35;
+    --bg-opacity: 0.5;
+    --label-offset: -10px;
+    --label-size: 29.55px;
+    --bg-fade-duration: 1.5s;
+    --sidebar-width: 220px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    display: flex;
+    min-height: 100vh;
+    background: #111;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: #0a0a0a;
+    border-right: 1px solid rgba(255,255,255,0.06);
+    padding: 24px 16px;
+    overflow-y: auto;
+    z-index: 10;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+  .sidebar-title {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .slider-group {
+    margin-bottom: 16px;
+  }
+
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .slider-group label .val {
+    color: rgba(255,255,255,0.9);
+    font-weight: 500;
+  }
+
+  .slider-group input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.1);
+    outline: none;
+  }
+
+  .slider-group input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+
+  /* Main area */
+  .main {
+    margin-left: var(--sidebar-width);
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .card {
+    position: relative;
+    width: 394px;
+    height: 686px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #1c1915;
+  }
+
+  .card-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .card-bg img {
+    width: 100.8%;
+    height: 100.62%;
+    object-fit: cover;
+  }
+
+  .card-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 64px;
+  }
+
+  /* Brand row */
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 37px;
+  }
+
+  .brand-text {
+    font-family: 'Geist Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .brand-x {
+    font-family: 'Geist Mono', monospace;
+    font-size: 16px;
+    font-weight: 300;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .brand-rally {
+    height: 37px;
+    width: auto;
+  }
+
+  /* Headline */
+  .headline {
+    margin-top: 24px;
+    font-family: 'PP Neue Montreal', 'DM Sans', -apple-system, sans-serif;
+    font-size: 29.55px;
+    font-weight: 700;
+    font-style: normal;
+    color: #fff;
+    text-align: center;
+    line-height: 1;
+    letter-spacing: -0.591px;
+    width: 329px;
+  }
+
+  /* Stats row */
+  .stats-row {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .stat-ticker {
+    font-family: 'Suisse Intl', 'DM Sans', -apple-system, sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    color: #fff;
+    line-height: 1.4;
+    letter-spacing: -0.075px;
+  }
+
+  .stat-aum {
+    font-family: 'Geist Mono', monospace;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    font-feature-settings: 'case' 1;
+  }
+
+  .stat-change {
+    font-family: 'Suisse Intl', 'DM Sans', -apple-system, sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    color: #14b14b;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  /* Animation zone — fills gap between ETF data and CTA, centers content */
+  .anim-zone {
+    position: absolute;
+    top: 260px;
+    bottom: 120px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .asset-slot {
+    position: absolute;
+    width: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    will-change: transform, opacity;
+  }
+
+  .asset-slot.state-background {
+    transform: scale(var(--bg-scale));
+    opacity: var(--bg-opacity);
+    z-index: 0;
+    transition: transform var(--bg-fade-duration) ease-in-out,
+                opacity var(--bg-fade-duration) ease-in-out;
+  }
+
+  .asset-slot.state-entering {
+    transform: scale(calc(var(--bg-scale) * 0.7));
+    opacity: 0;
+    z-index: 0;
+  }
+
+  .asset-slot.state-foreground {
+    transform: scale(var(--fg-scale));
+    opacity: 1;
+    z-index: 1;
+    transition: transform var(--transition-duration) ease-in-out,
+                opacity var(--transition-duration) ease-in-out;
+  }
+
+  .asset-slot.state-exiting {
+    transform: scale(var(--exit-scale));
+    opacity: 0;
+    z-index: 2;
+    transition: transform var(--transition-duration) ease-in-out,
+                opacity var(--transition-duration) ease-in-out;
+  }
+
+  .asset-slot.no-transition {
+    transition: none !important;
+  }
+
+  .asset-slot img {
+    width: 260px;
+    height: 200px;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Label */
+  .asset-label {
+    position: absolute;
+    bottom: var(--label-offset, -10px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .asset-label-text {
+    font-family: 'PP Neue Montreal', 'DM Sans', -apple-system, sans-serif;
+    font-size: var(--label-size, 29.55px);
+    font-weight: 500;
+    font-style: normal;
+    letter-spacing: -0.591px;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity var(--label-fade-out) ease, transform var(--label-fade-out) ease;
+  }
+
+  .asset-label-text.visible {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity var(--label-fade-in) ease-out, transform var(--label-fade-in) ease-out;
+  }
+
+  /* CTA */
+  .cta-text {
+    position: absolute;
+    bottom: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Suisse Intl', 'DM Sans', -apple-system, sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    color: #fff;
+    text-align: center;
+    line-height: 1.4;
+    letter-spacing: -0.075px;
+    width: 290px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar controls -->
+<div class="sidebar">
+  <div class="sidebar-title">Controls</div>
+  <div class="slider-group">
+    <label>Cycle Interval <span class="val" id="valCycle">3.5s</span></label>
+    <input type="range" min="1.0" max="8.0" step="0.1" value="3.5" id="sliderCycle">
+  </div>
+  <div class="slider-group">
+    <label>Transition Duration <span class="val" id="valTransition">1.4s</span></label>
+    <input type="range" min="0.3" max="3.0" step="0.1" value="1.4" id="sliderTransition">
+  </div>
+  <div class="slider-group">
+    <label>Label Appear Delay <span class="val" id="valLabelDelay">0.5s</span></label>
+    <input type="range" min="0.0" max="2.0" step="0.05" value="0.5" id="sliderLabelDelay">
+  </div>
+  <div class="slider-group">
+    <label>Label Fade-in <span class="val" id="valLabelIn">0.4s</span></label>
+    <input type="range" min="0.1" max="1.0" step="0.05" value="0.4" id="sliderLabelIn">
+  </div>
+  <div class="slider-group">
+    <label>Label Fade-out <span class="val" id="valLabelOut">0.2s</span></label>
+    <input type="range" min="0.05" max="0.5" step="0.05" value="0.2" id="sliderLabelOut">
+  </div>
+  <div class="slider-group">
+    <label>BG Scale <span class="val" id="valBgScale">0.65</span></label>
+    <input type="range" min="0.3" max="0.9" step="0.05" value="0.65" id="sliderBgScale">
+  </div>
+  <div class="slider-group">
+    <label>FG Scale <span class="val" id="valFgScale">1.0</span></label>
+    <input type="range" min="0.8" max="1.2" step="0.05" value="1.0" id="sliderFgScale">
+  </div>
+  <div class="slider-group">
+    <label>Exit Scale <span class="val" id="valExitScale">1.35</span></label>
+    <input type="range" min="1.1" max="2.0" step="0.05" value="1.35" id="sliderExitScale">
+  </div>
+  <div class="slider-group">
+    <label>BG Opacity <span class="val" id="valBgOpacity">0.5</span></label>
+    <input type="range" min="0.0" max="1.0" step="0.05" value="0.5" id="sliderBgOpacity">
+  </div>
+  <div class="slider-group">
+    <label>Label Offset <span class="val" id="valLabelOffset">-10px</span></label>
+    <input type="range" min="-60" max="40" step="1" value="-10" id="sliderLabelOffset">
+  </div>
+  <div class="slider-group">
+    <label>Label Size <span class="val" id="valLabelSize">29.55px</span></label>
+    <input type="range" min="14" max="48" step="0.5" value="29.55" id="sliderLabelSize">
+  </div>
+  <div class="slider-group">
+    <label>BG Fade-in <span class="val" id="valBgFade">1.5s</span></label>
+    <input type="range" min="0.2" max="3.0" step="0.1" value="1.5" id="sliderBgFade">
+  </div>
+  <div class="sidebar-title" style="margin-top:20px">Asset Scales</div>
+  <div class="slider-group">
+    <label>Birkin <span class="val" id="valScaleBirkin">1.15</span></label>
+    <input type="range" min="0.3" max="2.0" step="0.05" value="1.15" id="sliderScaleBirkin">
+  </div>
+  <div class="slider-group">
+    <label>Lamborghini <span class="val" id="valScaleLambo">1.40</span></label>
+    <input type="range" min="0.3" max="2.0" step="0.05" value="1.4" id="sliderScaleLambo">
+  </div>
+  <div class="slider-group">
+    <label>Gatsby <span class="val" id="valScaleGatsby">0.65</span></label>
+    <input type="range" min="0.3" max="2.0" step="0.05" value="0.65" id="sliderScaleGatsby">
+  </div>
+</div>
+
+<!-- Card -->
+<div class="main">
+  <div class="card">
+    <div class="card-bg">
+      <img src="Background Texture 1.jpg" alt="">
+    </div>
+    <div class="card-content">
+      <div class="brand-row">
+        <span class="brand-text">PIKA</span>
+        <span class="brand-x">x</span>
+        <img class="brand-rally" src="rally-logo.png" alt="Rally">
+        <span class="brand-x">x</span>
+        <span class="brand-text">NYSE</span>
+      </div>
+      <h1 class="headline">History&#x2019;s most iconic assets finally investible in one ETF</h1>
+      <div class="stats-row">
+        <span class="stat-ticker">$PIKA</span>
+        <span class="stat-aum">$112.1M</span>
+        <span class="stat-change">+11.02%</span>
+      </div>
+      <div class="anim-zone">
+        <div class="asset-slot" id="slot0">
+          <img src="" alt="">
+          <div class="asset-label"><span class="asset-label-text"></span></div>
+        </div>
+        <div class="asset-slot" id="slot1">
+          <img src="" alt="">
+          <div class="asset-label"><span class="asset-label-text"></span></div>
+        </div>
+        <div class="asset-slot" id="slot2">
+          <img src="" alt="">
+          <div class="asset-label"><span class="asset-label-text"></span></div>
+        </div>
+      </div>
+      <p class="cta-text">Invest now into a single tradable ETF – $PIKA and get exposure to the worlds most coveted collectibles.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const ASSETS = [
+  { file: 'birkin.png', label: 'BIRKIN', scale: 1.15 },
+  { file: 'lamborghini.png', label: 'LAMBORGHINI', scale: 1.4 },
+  { file: 'gatsby.png', label: 'GATSBY', scale: 0.65 },
+];
+
+// DOM
+const card = document.querySelector('.card');
+const slots = [
+  document.getElementById('slot0'),
+  document.getElementById('slot1'),
+  document.getElementById('slot2'),
+];
+
+let roles = [0, 1, 2];
+let nextAssetIndex = 0;
+
+let params = {
+  cycleInterval: 3.5,
+  transitionDuration: 1.4,
+  labelDelay: 0.5,
+  labelFadeIn: 0.4,
+  labelFadeOut: 0.2,
+  bgScale: 0.65,
+  fgScale: 1.0,
+  exitScale: 1.35,
+  bgOpacity: 0.5,
+  labelOffset: -10,
+  labelSize: 29.55,
+  bgFadeDuration: 1.5,
+};
+
+function updateCSS() {
+  const s = card.style;
+  s.setProperty('--cycle-interval', params.cycleInterval + 's');
+  s.setProperty('--transition-duration', params.transitionDuration + 's');
+  s.setProperty('--label-delay', params.labelDelay + 's');
+  s.setProperty('--label-fade-in', params.labelFadeIn + 's');
+  s.setProperty('--label-fade-out', params.labelFadeOut + 's');
+  s.setProperty('--bg-scale', params.bgScale);
+  s.setProperty('--fg-scale', params.fgScale);
+  s.setProperty('--exit-scale', params.exitScale);
+  s.setProperty('--bg-opacity', params.bgOpacity);
+  s.setProperty('--label-offset', params.labelOffset + 'px');
+  s.setProperty('--label-size', params.labelSize + 'px');
+  s.setProperty('--bg-fade-duration', params.bgFadeDuration + 's');
+}
+
+function setSlotAsset(slotIdx, assetIdx) {
+  const slot = slots[slotIdx];
+  const asset = ASSETS[assetIdx % ASSETS.length];
+  slot.querySelector('img').src = asset.file;
+  slot.querySelector('img').style.transform = 'scale(' + (asset.scale || 1) + ')';
+  slot.querySelector('.asset-label-text').textContent = asset.label;
+  slot.dataset.assetIndex = assetIdx % ASSETS.length;
+}
+
+function applyState(slotIdx, state, skipTransition) {
+  const slot = slots[slotIdx];
+  if (skipTransition) slot.classList.add('no-transition');
+  slot.className = 'asset-slot';
+  if (skipTransition) slot.classList.add('no-transition');
+  slot.classList.add('state-' + state);
+
+  if (skipTransition) {
+    slot.offsetHeight;
+    slot.classList.remove('no-transition');
+  }
+
+  const labelEl = slot.querySelector('.asset-label-text');
+  if (state === 'foreground') {
+    setTimeout(() => { labelEl.classList.add('visible'); }, params.labelDelay * 1000);
+  } else {
+    labelEl.classList.remove('visible');
+  }
+}
+
+function init() {
+  updateCSS();
+  setSlotAsset(roles[1], 0); // foreground = birkin
+  setSlotAsset(roles[0], 1); // background = lamborghini
+  setSlotAsset(roles[2], 2); // exiting = gatsby (hidden)
+  nextAssetIndex = 0;
+
+  applyState(roles[0], 'background', true);
+  applyState(roles[1], 'foreground', true);
+  applyState(roles[2], 'exiting', true);
+
+  setTimeout(() => {
+    slots[roles[1]].querySelector('.asset-label-text').classList.add('visible');
+  }, 300);
+}
+
+function cycle() {
+  const bgSlot = roles[0];
+  const fgSlot = roles[1];
+  const exSlot = roles[2];
+
+  // Recycle: load next asset into exiting slot, start hidden
+  const currentFgAsset = parseInt(slots[bgSlot].dataset.assetIndex);
+  const nextIdx = (currentFgAsset + 1) % ASSETS.length;
+  setSlotAsset(exSlot, nextIdx);
+
+  // Snap to entering state (hidden, small) with no transition
+  const slot = slots[exSlot];
+  slot.classList.add('no-transition');
+  slot.className = 'asset-slot no-transition state-entering';
+  slot.offsetHeight;
+  slot.classList.remove('no-transition');
+
+  // Fade into background state
+  requestAnimationFrame(() => {
+    slot.className = 'asset-slot state-background';
+  });
+
+  applyState(fgSlot, 'exiting', false);
+  applyState(bgSlot, 'foreground', false);
+
+  roles = [exSlot, bgSlot, fgSlot];
+}
+
+init();
+let intervalId = setInterval(cycle, params.cycleInterval * 1000);
+
+function restartInterval() {
+  clearInterval(intervalId);
+  intervalId = setInterval(cycle, params.cycleInterval * 1000);
+}
+
+// Wire up sliders
+const sliderMap = {
+  sliderCycle: { param: 'cycleInterval', display: 'valCycle', suffix: 's', restartTimer: true },
+  sliderTransition: { param: 'transitionDuration', display: 'valTransition', suffix: 's' },
+  sliderLabelDelay: { param: 'labelDelay', display: 'valLabelDelay', suffix: 's' },
+  sliderLabelIn: { param: 'labelFadeIn', display: 'valLabelIn', suffix: 's' },
+  sliderLabelOut: { param: 'labelFadeOut', display: 'valLabelOut', suffix: 's' },
+  sliderBgScale: { param: 'bgScale', display: 'valBgScale', suffix: '' },
+  sliderBgOpacity: { param: 'bgOpacity', display: 'valBgOpacity', suffix: '' },
+  sliderFgScale: { param: 'fgScale', display: 'valFgScale', suffix: '' },
+  sliderExitScale: { param: 'exitScale', display: 'valExitScale', suffix: '' },
+  sliderLabelOffset: { param: 'labelOffset', display: 'valLabelOffset', suffix: 'px', unit: 'px' },
+  sliderLabelSize: { param: 'labelSize', display: 'valLabelSize', suffix: 'px', unit: 'px' },
+  sliderBgFade: { param: 'bgFadeDuration', display: 'valBgFade', suffix: 's' },
+};
+
+Object.entries(sliderMap).forEach(([sliderId, config]) => {
+  const slider = document.getElementById(sliderId);
+  slider.addEventListener('input', () => {
+    const val = parseFloat(slider.value);
+    params[config.param] = val;
+    const fmt = config.unit === 'px' ? val + config.suffix : val.toFixed(config.suffix === 's' ? 1 : 2) + config.suffix;
+    document.getElementById(config.display).textContent = fmt;
+    updateCSS();
+    if (config.restartTimer) restartInterval();
+  });
+});
+
+// Per-asset scale sliders
+const assetScaleSliders = [
+  { sliderId: 'sliderScaleBirkin', displayId: 'valScaleBirkin', assetIndex: 0 },
+  { sliderId: 'sliderScaleLambo', displayId: 'valScaleLambo', assetIndex: 1 },
+  { sliderId: 'sliderScaleGatsby', displayId: 'valScaleGatsby', assetIndex: 2 },
+];
+
+function refreshAssetScales() {
+  slots.forEach(slot => {
+    const idx = parseInt(slot.dataset.assetIndex);
+    if (!isNaN(idx)) {
+      slot.querySelector('img').style.transform = 'scale(' + (ASSETS[idx].scale || 1) + ')';
+    }
+  });
+}
+
+assetScaleSliders.forEach(({ sliderId, displayId, assetIndex }) => {
+  document.getElementById(sliderId).addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    ASSETS[assetIndex].scale = val;
+    document.getElementById(displayId).textContent = val.toFixed(2);
+    refreshAssetScales();
+  });
+});
+</script>
+</body>
+</html>
